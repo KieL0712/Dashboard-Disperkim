@@ -117,7 +117,3 @@ Skrip menyalakan server, menguji endpoint API dengan data valid dan tidak valid,
 - Menolak server berjalan bila kata sandi di `.env` kosong. Saat ini server memakai kata sandi bawaan bila variabelnya tidak diisi.
 - Mengganti penyimpanan JSON lokal dengan basis data agar aman untuk banyak pengguna bersamaan.
 - Memisahkan folder data untuk pengujian supaya uji tidak menyentuh data yang sedang dipakai.
-
-## Keamanan konfigurasi
-
-File `.env`, `credentials.json`, `token.json`, dan folder `data/` berisi rahasia dan data pengguna, sehingga tidak di-commit ke repo ini.
