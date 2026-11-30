@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Sistem Dokumen Dinas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script>
+    (function(){
+      var t = localStorage.getItem('sdd-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="s-logo">
+        <span class="s-logo-icon">🏛️</span>
+        <div class="s-logo-text">
+          <strong>Disperkim</strong>
+          <span>Sistem Dokumen</span>
+        </div>
+      </div>
+      <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Menu Utama</div>
+      <a href="#" class="nav-item active" data-page="beranda" onclick="setPage('beranda',this)">
+        <span class="nav-icon">🏠</span> Beranda
+      </a>
+      <a href="#" class="nav-item" data-page="dokumen" onclick="setPage('dokumen',this)">
+        <span class="nav-icon">📁</span> Dokumen 
+      </a>
+      <a href="#" class="nav-item" data-page="laporan" onclick="setPage('laporan',this)">
+        <span class="nav-icon">📊</span> Laporan
+      </a>
+
+      <div class="nav-label nav-admin-only" style="display:none">Administrasi</div>
+      <a href="#" class="nav-item nav-admin-only" data-page="pengguna" onclick="setPage('pengguna',this)" style="display:none">
+        <span class="nav-icon">👥</span> Pengguna
+      </a>
+      <a href="#" class="nav-item nav-admin-only" data-page="audit" onclick="setPage('audit',this)" style="display:none">
+        <span class="nav-icon">📜</span> Log Aktivitas
+      </a>
+      <a href="#" class="nav-item nav-admin-only" data-page="pengaturan" onclick="setPage('pengaturan',this)" style="display:none">
+        <span class="nav-icon">⚙️</span> Pengaturan
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <strong id="userNameSidebar">—</strong>
+          <span id="userRoleSidebar">—</span>
+        </div>
+      </div>
+      <button class="btn-changepw" onclick="openChangePasswordModal()">🔑 Ubah Password</button>
+      <button class="btn-logout" onclick="logout()">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <!-- OVERLAY SIDEBAR MOBILE -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="btn-menu" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title" id="topbarTitle">Beranda</div>
+      <div class="topbar-user">
+        <button class="btn-dark-toggle" id="btnDarkToggle" onclick="toggleDarkMode()" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <span class="toggle-thumb" id="toggleThumb">☀️</span>
+        </button>
+        <span class="role-badge" id="roleBadge">—</span>
+        <div class="user-avatar sm" id="userAvatarTop">A</div>
+      </div>
+    </header>
+
+    <!-- PAGE: BERANDA (tata letak lemari arsip: satu laci per bidang) -->
+    <section class="page active" id="page-beranda">
+      <div class="bx-head">
+        <div class="bx-head-text">
+          <p class="bx-date" id="bxDate"></p>
+          <h1 class="bx-title" id="bxTitle">Memuat status laporan</h1>
+          <p class="bx-sub" id="bxSub"></p>
+        </div>
+        <label class="bx-year">
+          <span>Tahun laporan</span>
+          <select id="selIncompleteTahun" class="select-input select-sm" onchange="loadIncompleteReports()">
+            <!-- diisi JS -->
+          </select>
+        </label>
+      </div>
+
+      <div class="bx-lemari" id="bxLemari" aria-busy="true">
+        <!-- laci per bidang, dibuat JS -->
+      </div>
+
+      <p class="bx-foot" id="bxFoot"></p>
+    </section>
+
+    <!-- PAGE: DOKUMEN -->
+    <section class="page" id="page-dokumen">
+      <div class="page-header">
+        <div>
+          <h1>📁 Manajemen Dokumen </h1>
+          <p class="page-sub">Upload, lihat, dan kelola dokumen berdasarkan Bidang dan Tahun</p>
+        </div>
+      </div>
+
+      <!-- Global Search Bar -->
+      <div class="global-search-bar">
+        <div class="gsb-input-wrap">
+          <span class="gsb-icon">🔍</span>
+          <input
+            type="text"
+            id="globalSearchInput"
+            class="gsb-input"
+            placeholder="Cari nama file di semua bidang dan tahun..."
+            oninput="onGlobalSearchInput()"
+            onkeydown="if(event.key==='Enter') doGlobalSearch()"
+            autocomplete="off"
+          />
+          <button class="gsb-clear" id="gsbClearBtn" onclick="clearGlobalSearch()" style="display:none" title="Hapus pencarian">✕</button>
+        </div>
+        <button class="btn btn-primary gsb-btn" onclick="doGlobalSearch()">Cari</button>
+      </div>
+
+      <!-- Search Results Panel (shown when search active) -->
+      <div class="table-card" id="searchResultCard" style="display:none">
+        <div class="table-header">
+          <div class="table-title" id="searchResultTitle">Hasil Pencarian</div>
+          <div class="table-count" id="searchResultCount"></div>
+        </div>
+        <div id="searchResultArea">
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <p>Masukkan kata kunci untuk mencari</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar" id="mainFilterBar">
+        <div class="filter-group">
+          <label>Bidang</label>
+          <select id="selBidang" class="select-input" onchange="loadFiles()">
+            <option value="">— Pilih Bidang —</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Tahun</label>
+          <select id="selTahun" class="select-input" onchange="loadFiles()">
+            <option value="">— Pilih Tahun —</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-primary" id="btnUpload" onclick="openUploadModal()" disabled>
+            ⬆️ Upload File
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub Bidang Tabs -->
+      <div class="sub-bidang-bar" id="subBidangBar" style="display:none">
+        <div class="sb-tabs" id="sbTabs"></div>
+        <button class="sb-add-btn" id="sbAddBtn" onclick="openAddSubBidang()" title="Tambah Sub Bidang">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v3.5"/><path d="M16 19h6"/><path d="M19 16v6"/></svg>
+          Tambah Sub Bidang
+        </button>
+      </div>
+
+      <!-- File Table -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title" id="tableTitle">Pilih bidang dan tahun untuk memuat dokumen</div>
+          <div class="table-count" id="tableCount"></div>
+        </div>
+
+        <!-- Filter & Sort Toolbar -->
+        <div class="filter-toolbar" id="filterToolbar" style="display:none">
+          <div class="ft-left">
+            <button class="ft-chip ft-active" data-filter="all"   onclick="setFileFilter('all',   this)">Semua</button>
+            <button class="ft-chip"           data-filter="pdf"   onclick="setFileFilter('pdf',   this)">PDF</button>
+            <button class="ft-chip"           data-filter="doc"   onclick="setFileFilter('doc',   this)">Word</button>
+            <button class="ft-chip"           data-filter="xls"   onclick="setFileFilter('xls',   this)">Excel</button>
+            <button class="ft-chip"           data-filter="img"   onclick="setFileFilter('img',   this)">Gambar</button>
+            <button class="ft-chip"           data-filter="other" onclick="setFileFilter('other', this)">Lainnya</button>
+          </div>
+          <div class="ft-right">
+            <span class="ft-sort-label">Urutkan:</span>
+            <select class="ft-sort-select" id="dokSortBy" onchange="applyFileSort()">
+              <option value="modifiedTime-desc">Terbaru</option>
+              <option value="modifiedTime-asc">Terlama</option>
+              <option value="name-asc">Nama A–Z</option>
+              <option value="name-desc">Nama Z–A</option>
+              <option value="size-desc">Terbesar</option>
+              <option value="size-asc">Terkecil</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tableArea">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📂</div>
+            <p>Silakan pilih <strong>Bidang</strong> dan <strong>Tahun</strong> untuk menampilkan dokumen</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: LAPORAN -->
+    <section class="page" id="page-laporan">
+      <div class="page-header">
+        <div>
+          <h1>📊 Laporan</h1>
+          <p class="page-sub">Kelola Laporan Kinerja, Pakta Integritas, dan Perjanjian Kinerja per Bidang</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" onclick="openRekapPdfModal()">
+            📑 Cetak Rekap PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Global Search Bar Laporan -->
+      <div class="global-search-bar">
+        <div class="gsb-input-wrap">
+          <span class="gsb-icon">🔍</span>
+          <input
+            type="text"
+            id="laporanSearchInput"
+            class="gsb-input"
+            placeholder="Cari nama file laporan di semua bidang, tahun, dan jenis..."
+            oninput="onLaporanSearchInput()"
+            onkeydown="if(event.key==='Enter') doLaporanSearch()"
+            autocomplete="off"
+          />
+          <button class="gsb-clear" id="laporanClearBtn" onclick="clearLaporanSearch()" style="display:none" title="Hapus pencarian">✕</button>
+        </div>
+        <button class="btn btn-primary gsb-btn" onclick="doLaporanSearch()">Cari</button>
+      </div>
+
+      <!-- Search Results Panel Laporan -->
+      <div class="table-card" id="laporanSearchResultCard" style="display:none">
+        <div class="table-header">
+          <div class="table-title" id="laporanSearchResultTitle">Hasil Pencarian Laporan</div>
+          <div class="table-count" id="laporanSearchResultCount"></div>
+        </div>
+        <div id="laporanSearchResultArea">
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <p>Masukkan kata kunci untuk mencari</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Overview per Bidang -->
+      <div class="laporan-overview" id="laporanOverview">
+        <div class="overview-header">
+          <h2 class="section-title">📈 Progress Upload Laporan per Bidang</h2>
+          <div class="overview-filter">
+            <label>Tahun</label>
+            <select id="selProgressTahun" class="select-input select-sm" onchange="loadLaporanProgress()">
+              <option value="">— Semua Tahun —</option>
+            </select>
+          </div>
+        </div>
+        <div class="progress-grid" id="progressGrid">
+          <div class="loading-state"><div class="spinner-lg"></div> Memuat data...</div>
+        </div>
+      </div>
+
+      <!-- Selector Bidang, Tahun & Jenis -->
+      <div class="filter-bar" style="margin-top:24px">
+        <div class="filter-group">
+          <label>Bidang</label>
+          <select id="selLaporanBidang" class="select-input" onchange="onLaporanBidangChange()">
+            <option value="">— Pilih Bidang —</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Tahun</label>
+          <select id="selLaporanTahun" class="select-input" onchange="onLaporanBidangChange()">
+            <option value="">— Pilih Tahun —</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Jenis Laporan</label>
+          <select id="selLaporanJenis" class="select-input" onchange="loadLaporanFiles()">
+            <option value="">— Pilih Jenis —</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-primary" id="btnLaporanUpload" onclick="openLaporanUploadModal()" disabled>
+            ⬆️ Upload Laporan
+          </button>
+          <button class="btn btn-danger" id="btnDedupLaporan" onclick="dedupLaporan()" style="display:none" title="Hapus file duplikat (nama sama) di folder ini">
+            🧹 Hapus Duplikat
+          </button>
+        </div>
+      </div>
+
+      <!-- File Table Laporan -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title" id="laporanTableTitle">Pilih bidang dan jenis laporan untuk memuat dokumen</div>
+          <div class="table-count" id="laporanTableCount"></div>
+        </div>
+
+        <!-- Filter & Sort Toolbar Laporan -->
+        <div class="filter-toolbar" id="laporanFilterToolbar" style="display:none">
+          <div class="ft-left">
+            <button class="ft-chip ft-active" data-filter="all"   onclick="setLaporanFilter('all',   this)">Semua</button>
+            <button class="ft-chip"           data-filter="pdf"   onclick="setLaporanFilter('pdf',   this)">PDF</button>
+            <button class="ft-chip"           data-filter="doc"   onclick="setLaporanFilter('doc',   this)">Word</button>
+            <button class="ft-chip"           data-filter="xls"   onclick="setLaporanFilter('xls',   this)">Excel</button>
+            <button class="ft-chip"           data-filter="img"   onclick="setLaporanFilter('img',   this)">Gambar</button>
+            <button class="ft-chip"           data-filter="other" onclick="setLaporanFilter('other', this)">Lainnya</button>
+          </div>
+          <div class="ft-right">
+            <span class="ft-sort-label">Urutkan:</span>
+            <select class="ft-sort-select" id="lapSortBy" onchange="applyLaporanSort()">
+              <option value="modifiedTime-desc">Terbaru</option>
+              <option value="modifiedTime-asc">Terlama</option>
+              <option value="name-asc">Nama A–Z</option>
+              <option value="name-desc">Nama Z–A</option>
+              <option value="size-desc">Terbesar</option>
+              <option value="size-asc">Terkecil</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="laporanTableArea">
+          <div class="empty-state">
+            <div class="empty-icon">📊</div>
+            <p>Silakan pilih <strong>Bidang</strong> dan <strong>Jenis Laporan</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================
+         PAGE: PENGGUNA (admin only)
+    ==================================================== -->
+    <section class="page" id="page-pengguna">
+      <h1 class="page-title">👥 Manajemen Pengguna</h1>
+      <p class="page-sub">Kelola akun admin & operator. Hanya admin yang dapat mengakses halaman ini.</p>
+
+      <div class="page-toolbar">
+        <button class="btn btn-primary" onclick="openUserCreateModal()">
+          ➕ Tambah Pengguna
+        </button>
+        <span class="page-toolbar-info" id="userListSummary"></span>
+      </div>
+
+      <div class="user-table-wrap">
+        <table class="data-table user-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Nama Lengkap</th>
+              <th>Role</th>
+              <th>Bidang</th>
+              <th>Status</th>
+              <th class="th-actions">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody">
+            <tr><td colspan="6" class="td-loading">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================================================
+         PAGE: AUDIT LOG (admin only)
+    ==================================================== -->
+    <section class="page" id="page-audit">
+      <h1 class="page-title">📜 Log Aktivitas</h1>
+      <p class="page-sub">Riwayat lengkap semua aksi yang dilakukan di sistem.</p>
+
+      <div class="filter-bar audit-filter-bar">
+        <div class="filter-group">
+          <label>Aksi</label>
+          <select id="filterAuditAction" class="select-input" onchange="loadAuditLog()">
+            <option value="">Semua aksi</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Pengguna</label>
+          <select id="filterAuditUser" class="select-input" onchange="loadAuditLog()">
+            <option value="">Semua pengguna</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Dari Tanggal</label>
+          <input type="date" id="filterAuditFrom" class="select-input" onchange="loadAuditLog()" />
+        </div>
+        <div class="filter-group">
+          <label>Sampai Tanggal</label>
+          <input type="date" id="filterAuditTo" class="select-input" onchange="loadAuditLog()" />
+        </div>
+        <div class="filter-group">
+          <label>&nbsp;</label>
+          <button class="btn btn-secondary" onclick="resetAuditFilter()">Reset</button>
+        </div>
+      </div>
+
+      <div class="audit-summary" id="auditSummary"></div>
+
+      <div class="audit-list" id="auditList">
+        <div class="loading-state"><div class="spinner-lg"></div> Memuat log...</div>
+      </div>
+
+      <div class="audit-footer" id="auditFooter" style="display:none">
+        <button class="btn btn-secondary" id="btnAuditMore" onclick="loadMoreAudit()">
+          Muat lebih banyak
+        </button>
+      </div>
+    </section>
+
+  <!-- ======================================================
+       PAGE: PENGATURAN SISTEM (Admin only)
+  ====================================================== -->
+  <section class="page" id="page-pengaturan">
+    <div class="settings-wrapper">
+
+      <!-- HEADER -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">⚙️ Pengaturan Sistem</h1>
+          <p class="page-sub">Kelola kuota bidang, jenis laporan, dan tahun aktif. Hanya admin yang dapat mengakses.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-primary" onclick="saveAllSettings()" id="btnSaveSettings">
+            💾 Simpan Semua Perubahan
+          </button>
+        </div>
+      </div>
+
+      <!-- ── STATS OVERVIEW ROW (mengisi lebar penuh) ── -->
+      <div class="settings-stats-row">
+        <div class="stat-card stat-blue">
+          <div class="stat-card-icon">📅</div>
+          <div class="stat-card-body">
+            <div class="stat-card-value" id="statTahunAktif">0</div>
+            <div class="stat-card-label">Tahun Aktif</div>
+          </div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-card-icon">📋</div>
+          <div class="stat-card-body">
+            <div class="stat-card-value" id="statJenisLaporan">0</div>
+            <div class="stat-card-label">Jenis Laporan</div>
+          </div>
+        </div>
+        <div class="stat-card stat-purple">
+          <div class="stat-card-icon">🏢</div>
+          <div class="stat-card-body">
+            <div class="stat-card-value" id="statBidang">0</div>
+            <div class="stat-card-label">Bidang Terdaftar</div>
+          </div>
+        </div>
+        <div class="stat-card stat-gold">
+          <div class="stat-card-icon">🎯</div>
+          <div class="stat-card-body">
+            <div class="stat-card-value" id="statTotalWajib">0</div>
+            <div class="stat-card-label">Total Dokumen Wajib / Tahun</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ROW UTAMA: 3 kolom (Tahun | Jenis | Tips) ── -->
+      <div class="settings-grid">
+
+        <!-- ── CARD 1: Tahun Aktif ── -->
+        <div class="table-card settings-card">
+          <div class="settings-card-header">
+            <div class="settings-card-icon">📅</div>
+            <div>
+              <h3 class="settings-card-title">Tahun Aktif</h3>
+              <p class="settings-card-desc">Centang tahun yang tersedia di filter dokumen &amp; laporan</p>
+            </div>
+          </div>
+          <div class="settings-card-body">
+            <div class="tahun-grid" id="tahunCheckboxes">
+              <!-- diisi JS -->
+            </div>
+            <p class="settings-hint" id="tahunHint"></p>
+          </div>
+        </div>
+
+        <!-- ── CARD 2: Jenis Laporan ── -->
+        <div class="table-card settings-card">
+          <div class="settings-card-header">
+            <div class="settings-card-icon">📋</div>
+            <div>
+              <h3 class="settings-card-title">Jenis Laporan</h3>
+              <p class="settings-card-desc">Daftar kategori laporan yang tersedia untuk semua bidang</p>
+            </div>
+          </div>
+          <div class="settings-card-body">
+            <ul class="jenis-list" id="jenisLaporanList">
+              <!-- diisi JS -->
+            </ul>
+            <div class="jenis-add-row">
+              <input
+                type="text"
+                id="jenisNewInput"
+                class="select-input"
+                placeholder="Tambah jenis laporan baru..."
+                maxlength="80"
+                onkeydown="if(event.key==='Enter') addJenisLaporan()"
+              />
+              <input
+                type="number"
+                id="jenisNewKuota"
+                class="jenis-new-kuota-input"
+                value=""
+                min="0"
+                max="9999"
+                title="Kosongkan = ikut kuota bidang&#10;Isi angka = target khusus untuk semua bidang"
+                placeholder="—"
+              />
+              <button class="btn btn-primary btn-sm" onclick="addJenisLaporan()">+ Tambah</button>
+            </div>
+            <p class="settings-hint" id="jenisHint"></p>
+          </div>
+        </div>
+
+        <!-- ── CARD 3: Tips & Info ── -->
+        <div class="table-card settings-card settings-info-card">
+          <div class="settings-card-header">
+            <div class="settings-card-icon">💡</div>
+            <div>
+              <h3 class="settings-card-title">Panduan Pengaturan</h3>
+              <p class="settings-card-desc">Hal penting yang perlu diperhatikan</p>
+            </div>
+          </div>
+          <div class="settings-card-body">
+            <ul class="tips-list">
+              <li>
+                <span class="tip-icon">📌</span>
+                <div>
+                  <strong>Tahun Aktif</strong>
+                  <p>Hanya tahun yang dicentang yang akan muncul di filter dokumen &amp; laporan.</p>
+                </div>
+              </li>
+              <li>
+                <span class="tip-icon">⚠️</span>
+                <div>
+                  <strong>Hapus Jenis Laporan</strong>
+                  <p>File yang sudah ada di Drive <em>tidak</em> ikut terhapus. Pastikan dahulu sebelum menghapus.</p>
+                </div>
+              </li>
+              <li>
+                <span class="tip-icon">🎯</span>
+                <div>
+                  <strong>Kuota Bidang</strong>
+                  <p>Total wajib = <code>kuota × jumlah jenis laporan aktif × jumlah tahun</code>.</p>
+                </div>
+              </li>
+              <li>
+                <span class="tip-icon">💾</span>
+                <div>
+                  <strong>Simpan Perubahan</strong>
+                  <p>Klik <kbd>Simpan Semua Perubahan</kbd> di kanan atas agar pengaturan diterapkan.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+      </div><!-- /.settings-grid -->
+
+      <!-- ── YEAR PICKER: kontrol Jenis Laporan & Kuota per Tahun ── -->
+      <div class="table-card settings-card settings-year-picker-card" id="settingsYearPickerCard">
+        <div class="settings-year-picker-header">
+          <span class="settings-card-icon" style="font-size:16px">📅</span>
+          <strong>Pengaturan untuk Tahun:</strong>
+          <div class="settings-year-tabs" id="settingsYearTabs">
+            <!-- diisi JS -->
+          </div>
+          <span class="settings-year-hint" id="settingsYearHint">Pilih tahun untuk mengatur jenis laporan &amp; kuota khusus. "<strong>Global</strong>" berlaku jika tahun tidak punya pengaturan sendiri.</span>
+        </div>
+      </div>
+
+      <!-- ── CARD: Kuota per Bidang (full-width terpisah) ── -->
+      <div class="table-card settings-card settings-card-quota">
+        <div class="settings-card-header">
+          <div class="settings-card-icon">🎯</div>
+          <div>
+            <h3 class="settings-card-title">Kuota Dokumen per Bidang</h3>
+            <p class="settings-card-desc">Jumlah dokumen yang wajib diunggah per jenis laporan, per bidang, per tahun</p>
+          </div>
+        </div>
+        <div class="settings-card-body">
+          <div class="quota-table-wrap">
+            <table class="quota-table">
+              <thead>
+                <tr>
+                  <th>Bidang</th>
+                  <th>Jenis Laporan Aktif <span style="font-weight:400;color:var(--muted);font-size:11px">(kuota per jenis)</span></th>
+                  <th>Total Wajib<br><small id="quotaTotalLabel">per tahun</small></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="quotaTableBody">
+                <!-- diisi JS -->
+              </tbody>
+            </table>
+          </div>
+          <p class="settings-hint muted-hint">* Total Wajib = jumlah kuota semua jenis aktif per bidang &nbsp;|&nbsp; Kuota <strong>0</strong> = tidak ada target (∞)</p>
+        </div>
+      </div>
+
+    </div><!-- /.settings-wrapper -->
+  </section>
+  
+  </main>
+
+  <!-- ======================================================
+       MODAL: USER CREATE / EDIT
+  ====================================================== -->
+  <div class="modal-overlay" id="modalUser">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="userModalTitle">➕ Tambah Pengguna</h3>
+        <button class="modal-close" onclick="closeUserModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="userFormUsername" class="form-input"
+                 placeholder="contoh: op_perumahan" autocomplete="off" />
+          <small class="form-hint">3–32 karakter, huruf kecil/angka/underscore</small>
+        </div>
+        <div class="form-group" id="userFormPasswordGroup">
+          <label>Password</label>
+          <input type="text" id="userFormPassword" class="form-input"
+                 placeholder="Minimal 6 karakter" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="userFormNama" class="form-input"
+                 placeholder="contoh: Budi Santoso" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="userFormRole" class="form-input" onchange="onUserRoleChange()">
+            <option value="operator">Operator</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-group" id="userFormBidangGroup">
+          <label>Bidang</label>
+          <select id="userFormBidang" class="form-input"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeUserModal()">Batal</button>
+        <button class="btn btn-primary" id="userFormSubmit" onclick="submitUserForm()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL: RESET PASSWORD (oleh admin)
+  ====================================================== -->
+  <div class="modal-overlay" id="modalResetPw">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>🔑 Reset Password</h3>
+        <button class="modal-close" onclick="closeResetPwModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:14px;color:var(--muted)">
+          Reset password untuk: <strong id="resetPwUsername">—</strong>
+        </p>
+        <div class="form-group">
+          <label>Password Baru</label>
+          <input type="text" id="resetPwNew" class="form-input"
+                 placeholder="Minimal 6 karakter" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeResetPwModal()">Batal</button>
+        <button class="btn btn-primary" onclick="submitResetPw()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL: UBAH PASSWORD SENDIRI
+  ====================================================== -->
+  <div class="modal-overlay" id="modalChangePw">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>🔑 Ubah Password</h3>
+        <button class="modal-close" onclick="closeChangePasswordModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Password Saat Ini</label>
+          <input type="password" id="changePwCurrent" class="form-input" autocomplete="current-password" />
+        </div>
+        <div class="form-group">
+          <label>Password Baru</label>
+          <input type="password" id="changePwNew" class="form-input"
+                 placeholder="Minimal 6 karakter" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label>Konfirmasi Password Baru</label>
+          <input type="password" id="changePwConfirm" class="form-input" autocomplete="new-password" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeChangePasswordModal()">Batal</button>
+        <button class="btn btn-primary" onclick="submitChangePassword()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL: CETAK REKAP PDF
+  ====================================================== -->
+  <div class="modal-overlay" id="modalRekapPdf">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>📑 Cetak Rekap Laporan</h3>
+        <button class="modal-close" onclick="closeRekapPdfModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:16px;color:var(--muted);font-size:13px">
+          Pilih cakupan rekap yang ingin Anda cetak ke PDF.
+        </p>
+        <div class="form-group">
+          <label>Tahun Laporan</label>
+          <select id="rekapPdfTahun" class="form-input"></select>
+        </div>
+        <div class="form-group" id="rekapPdfBidangGroup">
+          <label>Bidang</label>
+          <select id="rekapPdfBidang" class="form-input">
+            <option value="">— Semua Bidang —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-checkbox-label">
+            <input type="checkbox" id="rekapPdfIncludeFiles" checked />
+            Sertakan daftar nama file laporan
+          </label>
+          <small class="form-hint">Hapus centang untuk PDF yang lebih ringkas (hanya ringkasan & tabel pemenuhan).</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeRekapPdfModal()">Batal</button>
+        <button class="btn btn-primary" id="btnRekapPdfDownload" onclick="downloadRekapPdf()">
+          📥 Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL UPLOAD
+  ====================================================== -->
+  <div class="modal-overlay" id="modalUpload">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⬆️ Upload Dokumen</h3>
+        <button class="modal-close" onclick="closeUploadModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="upload-meta">
+          <span class="tag-bidang" id="uploadBidangLabel">—</span>
+          <span class="tag-tahun" id="uploadTahunLabel">—</span>
+          <span class="tag-jenis" id="uploadJenisLabel" style="display:none">—</span>
+        </div>
+        <div class="upload-subbidang-row" id="uploadSubBidangRow" style="display:none">
+          <label class="modal-label">Sub Bidang</label>
+          <select class="select-input" id="selUploadSubBidang">
+            <option value="">— Umum (tanpa sub bidang) —</option>
+          </select>
+        </div>
+
+        <div class="drop-zone" id="dropZone"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)"
+          onclick="document.getElementById('fileInput').click()">
+          <div class="drop-icon">☁️</div>
+          <p class="drop-title">Klik atau seret file ke sini</p>
+          <p class="drop-sub">Semua format file didukung &bull; Maks. 100 MB per file &bull; Bisa multi-file</p>
+          <input type="file" id="fileInput" multiple hidden onchange="handleFileSelect(event)" />
+        </div>
+
+        <div id="filePreviewList"></div>
+        <div id="duplikatInlineWarn" class="dup-inline-warn" style="display:none"></div>
+
+        <div class="upload-progress" id="uploadProgress" style="display:none">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <span id="progressText">Mengupload...</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeUploadModal()">Batal</button>
+        <button class="btn btn-primary" id="btnDoUpload" onclick="doUpload()" disabled>Upload Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL VIEW / PREVIEW
+  ====================================================== -->
+  <div class="modal-overlay" id="modalView">
+    <div class="modal modal-view">
+      <div class="modal-header">
+        <h3 id="viewFileName">Preview Dokumen</h3>
+        <button class="modal-close" onclick="closeViewModal()">✕</button>
+      </div>
+      <div class="modal-body view-body">
+        <iframe id="viewFrame" src="" frameborder="0"></iframe>
+        <div class="view-fallback" id="viewFallback" style="display:none">
+          <div class="empty-icon">📄</div>
+          <p>File ini tidak dapat ditampilkan sebagai preview.</p>
+          <button class="btn btn-primary" id="viewDownloadBtn">⬇️ Unduh File</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL KONFIRMASI DELETE
+  ====================================================== -->
+  <div class="modal-overlay" id="modalDelete">
+    <div class="modal modal-sm">
+      <div class="modal-header danger">
+        <h3>🗑️ Konfirmasi Hapus</h3>
+        <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Apakah Anda yakin ingin menghapus file:</p>
+        <p class="delete-filename" id="deleteFileName">—</p>
+        <p class="delete-warning">⚠️ File yang dihapus tidak dapat dikembalikan!</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeDeleteModal()">Batal</button>
+        <button class="btn btn-danger" id="btnConfirmDelete" onclick="confirmDelete()">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL KONFIRMASI DELETE LAPORAN
+  ====================================================== -->
+  <div class="modal-overlay" id="modalDeleteLaporan">
+    <div class="modal modal-sm">
+      <div class="modal-header danger">
+        <h3>🗑️ Konfirmasi Hapus Laporan</h3>
+        <button class="modal-close" onclick="closeDeleteLaporanModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Apakah Anda yakin ingin menghapus file:</p>
+        <p class="delete-filename" id="deleteLaporanFileName">—</p>
+        <p class="delete-warning">⚠️ File yang dihapus tidak dapat dikembalikan!</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeDeleteLaporanModal()">Batal</button>
+        <button class="btn btn-danger" id="btnConfirmDeleteLaporan" onclick="confirmDeleteLaporan()">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       BULK ACTION BAR — DOKUMEN
+  ====================================================== -->
+  <div class="bulk-bar" id="bulkBarDok">
+    <div class="bulk-bar-info">
+      <span class="bulk-check-icon">✓</span>
+      <span id="bulkDokCount">0 file dipilih</span>
+    </div>
+    <div class="bulk-bar-actions">
+      <button class="btn btn-bulk-download" onclick="bulkDownloadDok()" title="Unduh semua file terpilih">
+        ⬇️ Unduh Semua
+      </button>
+      <button class="btn btn-bulk-delete" id="bulkDokDeleteBtn" onclick="openBulkDeleteModal('dok')" title="Hapus semua file terpilih">
+        🗑️ Hapus Semua
+      </button>
+      <button class="btn btn-bulk-cancel" onclick="clearDokSelection()" title="Batalkan pilihan">
+        ✕ Batal
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       BULK ACTION BAR — LAPORAN
+  ====================================================== -->
+  <div class="bulk-bar" id="bulkBarLap">
+    <div class="bulk-bar-info">
+      <span class="bulk-check-icon">✓</span>
+      <span id="bulkLapCount">0 file dipilih</span>
+    </div>
+    <div class="bulk-bar-actions">
+      <button class="btn btn-bulk-download" onclick="bulkDownloadLap()" title="Unduh semua file terpilih">
+        ⬇️ Unduh Semua
+      </button>
+      <button class="btn btn-bulk-delete" id="bulkLapDeleteBtn" onclick="openBulkDeleteModal('lap')" title="Hapus semua file terpilih">
+        🗑️ Hapus Semua
+      </button>
+      <button class="btn btn-bulk-cancel" onclick="clearLapSelection()" title="Batalkan pilihan">
+        ✕ Batal
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL BULK DELETE
+  ====================================================== -->
+  <div class="modal-overlay" id="modalBulkDelete">
+    <div class="modal modal-sm">
+      <div class="modal-header danger">
+        <h3>🗑️ Hapus Banyak File</h3>
+        <button class="modal-close" onclick="closeBulkDeleteModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="bulkDeleteDesc">Anda akan menghapus <strong id="bulkDeleteCount">0</strong> file.</p>
+        <p class="delete-warning" style="margin-top:10px">⚠️ File yang dihapus tidak dapat dikembalikan!</p>
+        <div class="bulk-delete-progress" id="bulkDeleteProgressWrap" style="display:none">
+          <div class="progress-bar" style="margin-top:14px">
+            <div class="progress-fill" id="bulkDeleteFill" style="width:0%"></div>
+          </div>
+          <span id="bulkDeleteProgressText" style="font-size:13px;color:var(--muted);margin-top:6px;display:block">Menghapus...</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="bulkDeleteCancelBtn" onclick="closeBulkDeleteModal()">Batal</button>
+        <button class="btn btn-danger" id="btnConfirmBulkDelete" onclick="confirmBulkDelete()">Ya, Hapus Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL RENAME FILE (Dokumen & Laporan)
+  ====================================================== -->
+  <div class="modal-overlay" id="modalRename">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>✏️ Ubah Nama File</h3>
+        <button class="modal-close" onclick="closeRenameModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="rename-label">Nama saat ini:</p>
+        <p class="rename-current" id="renameCurrentName">—</p>
+        <label class="rename-input-label" for="renameInput">Nama baru:</label>
+        <input
+          type="text"
+          id="renameInput"
+          class="rename-input"
+          placeholder="Masukkan nama file baru..."
+          oninput="onRenameInput()"
+          onkeydown="if(event.key==='Enter') confirmRename()"
+          autocomplete="off"
+        />
+        <p class="rename-hint" id="renameHint" style="display:none"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeRenameModal()">Batal</button>
+        <button class="btn btn-primary" id="btnConfirmRename" onclick="confirmRename()" disabled>Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL PINDAH FILE — DOKUMEN (Admin only)
+  ====================================================== -->
+  <div class="modal-overlay" id="modalMoveDok">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>📦 Pindah File</h3>
+        <button class="modal-close" onclick="closeMoveDokModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Memindahkan file:</p>
+        <p class="delete-filename" id="moveDokFileName">—</p>
+        <div class="move-fields">
+          <div class="move-field-group">
+            <label>Bidang Tujuan</label>
+            <select id="moveDokBidang" class="select-input" onchange="onMoveDokChange()">
+              <option value="">— Pilih Bidang —</option>
+            </select>
+          </div>
+          <div class="move-field-group">
+            <label>Tahun Tujuan</label>
+            <select id="moveDokTahun" class="select-input" onchange="onMoveDokChange()">
+              <option value="">— Pilih Tahun —</option>
+            </select>
+          </div>
+        </div>
+        <p class="move-info" id="moveDokInfo" style="display:none"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeMoveDokModal()">Batal</button>
+        <button class="btn btn-warning" id="btnConfirmMoveDok" onclick="confirmMoveDok()" disabled>Pindahkan File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       MODAL PINDAH FILE — LAPORAN (Admin only)
+  ====================================================== -->
+  <div class="modal-overlay" id="modalMoveLap">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>📦 Pindah File Laporan</h3>
+        <button class="modal-close" onclick="closeMoveLapModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Memindahkan file:</p>
+        <p class="delete-filename" id="moveLapFileName">—</p>
+        <div class="move-fields">
+          <div class="move-field-group">
+            <label>Bidang Tujuan</label>
+            <select id="moveLapBidang" class="select-input" onchange="onMoveLapChange()">
+              <option value="">— Pilih Bidang —</option>
+            </select>
+          </div>
+          <div class="move-field-group">
+            <label>Tahun Tujuan</label>
+            <select id="moveLapTahun" class="select-input" onchange="onMoveLapChange()">
+              <option value="">— Pilih Tahun —</option>
+            </select>
+          </div>
+          <div class="move-field-group">
+            <label>Jenis Laporan Tujuan</label>
+            <select id="moveLapJenis" class="select-input" onchange="onMoveLapChange()">
+              <option value="">— Pilih Jenis —</option>
+            </select>
+          </div>
+        </div>
+        <p class="move-info" id="moveLapInfo" style="display:none"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeMoveLapModal()">Batal</button>
+        <button class="btn btn-warning" id="btnConfirmMoveLap" onclick="confirmMoveLap()" disabled>Pindahkan File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/dashboard.js"></script>
+
+  <!-- ======================================================
+       MODAL KONFIRMASI DUPLIKAT FILE
+  ====================================================== -->
+  <div class="modal-overlay" id="modalDuplikat" data-mode="replace">
+    <div class="modal modal-sm">
+      <div class="modal-header warning">
+        <h3>⚠️ Nama File Sudah Ada</h3>
+        <button class="modal-close" onclick="closeDuplikatModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>File berikut sudah ada di folder tujuan:</p>
+        <ul class="duplikat-list" id="duplikatList"></ul>
+        <p class="duplikat-hint">Pilih tindakan untuk file yang duplikat:</p>
+        <div class="dup-mode-row">
+          <button class="btn-mode btn-mode-active" id="btnDuplikatReplace"
+                  onclick="setDuplikatMode('replace')">
+            🔄 <strong>Ganti</strong>
+            <span>Timpa file lama, tidak ada duplikat</span>
+          </button>
+          <button class="btn-mode" id="btnDuplikatKeep"
+                  onclick="setDuplikatMode('keep')">
+            ➕ <strong>Biarkan</strong>
+            <span>Upload baru, file lama tetap ada</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeDuplikatModal()">Batal</button>
+        <button class="btn btn-warning" id="btnDuplikatLanjut"
+                onclick="confirmDuplikatUpload()">🔄 Ganti File Lama</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ======================================================
+       MODAL TAMBAH SUB BIDANG
+  ====================================================== -->
+  <div class="modal-overlay" id="modalAddSubBidang">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>📁 Tambah Sub Bidang</h3>
+        <button class="modal-close" onclick="closeAddSubBidang()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint" id="addSubBidangHint">Tambah folder sub bidang untuk mengorganisir dokumen.</p>
+        <label class="modal-label">Nama Sub Bidang</label>
+        <input type="text" class="select-input" id="inputSubBidangNama"
+               placeholder="cth: Kepegawaian, Keuangan, Umum..."
+               maxlength="60"
+               onkeydown="if(event.key==='Enter') submitAddSubBidang()">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeAddSubBidang()">Batal</button>
+        <button class="btn btn-primary" onclick="submitAddSubBidang()">+ Tambah</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

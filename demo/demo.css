@@ -1,0 +1,56 @@
+/* Mode demo: penanda di dasbor dan panel akun di halaman masuk */
+.demo-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 7px 28px;
+  font-size: 12.5px;
+  background: #FFF4DC;
+  color: #5E3B00;
+  border-bottom: 1px solid #F0D08A;
+}
+[data-theme="dark"] .demo-bar { background: #2A2214; color: #F2D79B; border-bottom-color: #5A4520; }
+.demo-bar button,
+.demo-bar a {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.demo-bar button:focus-visible,
+.demo-bar a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.demo-akun {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1px solid #D8DFF0;
+  border-radius: 10px;
+  background: #F4F6FB;
+  color: #1A2340;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.demo-akun h3 { font-size: 14px; margin: 0 0 4px; }
+.demo-akun p { margin: 0; color: #4F5B78; }
+.demo-akun-btns { display: flex; gap: 8px; margin: 12px 0; }
+.demo-akun-btns button {
+  flex: 1;
+  padding: 9px 10px;
+  border: 1.5px solid #1A5CDB;
+  border-radius: 8px;
+  background: #fff;
+  color: #1A5CDB;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-akun-btns button:hover { background: #EAF0FD; }
+.demo-akun-btns button:focus-visible { outline: 2px solid #1A5CDB; outline-offset: 2px; }
+.demo-akun-kecil { font-size: 12px; }
+.demo-akun code { font-size: 12px; background: #fff; border: 1px solid #D8DFF0; border-radius: 4px; padding: 0 4px; }

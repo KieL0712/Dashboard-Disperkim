@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Berkas contoh, demo Sistem Dokumen Dinas</title>
+  <style>
+    body { font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #F4F6FB; color: #1A2340;
+           display: grid; place-items: center; min-height: 100vh; }
+    main { background: #fff; border: 1px solid #D8DFF0; border-radius: 10px; padding: 32px 40px; max-width: 540px; margin: 24px; }
+    h1 { font-size: 18px; margin: 0 0 10px; overflow-wrap: anywhere; }
+    p { margin: 0 0 8px; color: #4F5B78; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="nama">Berkas contoh</h1>
+    <p>Ini berkas contoh untuk demo. Di aplikasi asli, tombol ini membuka berkas di Google Drive dinas.</p>
+    <p>Nama berkas dan angka di demo ini fiktif.</p>
+  </main>
+  <script>
+    const nama = new URLSearchParams(location.search).get('nama');
+    if (nama) { document.getElementById('nama').textContent = nama; document.title = nama + ', berkas contoh'; }
+  </script>
+</body>
+</html>

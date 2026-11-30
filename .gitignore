@@ -1,0 +1,7 @@
+node_modules/
+.env
+token.json
+credentials.json
+data/
+.DS_Store
+_site/
