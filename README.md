@@ -1,5 +1,19 @@
 # Sistem Dokumen Dinas Disperkim
 
+## Bidang mana yang perlu ditindaklanjuti?
+
+Data demo memuat 147 dari 210 laporan wajib. Kekurangan terbesar ada di Cipta Karya, sedangkan persentase pemenuhan terendah ada di Bina Konstruksi. Keduanya memerlukan tindak lanjut berbeda.
+
+![Beban pelaporan](insights/figure.svg)
+
+[Studi interaktif](https://kiel0712.github.io/disperkim.html?lang=id) · [Tabel hasil](insights/results.csv) · [Kode Python](insights/report.py)
+
+Saya menghitung pemenuhan sampai batas kuota tiap jenis, lalu menjumlahkannya. Kelebihan satu jenis tidak menutup kekurangan jenis lain. Dokumen SOP tidak memiliki target.
+
+Angka berasal dari kondisi awal demo publik. Data ini tidak mengukur kinerja pegawai atau menggambarkan isi arsip dinas yang sebenarnya.
+
+Jalankan `python insights/report.py` dari akar repositori untuk menghitung ulang tabel hasil. 
+
 [![Demo](https://github.com/KieL0712/Dashboard-Disperkim/actions/workflows/pages.yml/badge.svg)](https://github.com/KieL0712/Dashboard-Disperkim/actions/workflows/pages.yml)
 
 Selama magang MBKM di Dinas Perumahan dan Kawasan Permukiman (Disperkim) Kota Batu, saya membuat aplikasi untuk memantau laporan dari lima bidang. Sebelumnya, staf perlu membuka folder Google Drive satu per satu untuk mengetahui laporan yang masih kurang. Sekarang jumlah laporan yang sudah masuk, sisa kuota, dan tenggatnya bisa dilihat di beranda.

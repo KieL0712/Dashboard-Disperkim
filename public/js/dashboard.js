@@ -298,7 +298,7 @@ function bxBangunProgres(cfg, stats) {
       if (kjb !== undefined && kjb !== null) return kjb;
       const kj = cfg.kuotaJenis?.[j];
       if (kj !== undefined && kj !== null) return kj;
-      return cfg.quota?.[b] || 1;
+      return cfg.quota?.[b] ?? 1;
     };
     const rows = jenisList.map(j => {
       const quota    = kuota(j);
@@ -466,8 +466,17 @@ function bxProgresHtml(b, tahun) {
   }
 
   const kurang = p.kurang;
+  const filled = p.quota - kurang;
+  const pctFilled = p.quota ? Math.round(1000 * filled / p.quota) / 10 : 0;
+  const pending = p.rows.filter(r => !r.noTarget && r.quota > r.uploaded)
+    .sort((a,b) => (b.quota-b.uploaded) - (a.quota-a.uploaded));
+  const focus = pending[0];
+  const meter = p.quota ? `<div style="margin:8px 0 14px;font-size:13px">
+    <div aria-hidden="true" style="height:6px;border-radius:4px;background:linear-gradient(to right,#21b49e ${pctFilled}%,#f2b657 ${pctFilled}%)"></div>
+    ${pctFilled.toLocaleString('id-ID')}% terpenuhi${focus ? ` · ${escHtml(focus.jenis)} kurang ${focus.quota-focus.uploaded}` : ''}
+    </div>` : '';
   const total = p.quota > 0
-    ? `<div class="bx-tot"><b>${p.uploaded}</b><span>dari ${p.quota} laporan</span></div>
+    ? `<div class="bx-tot"><b>${filled}</b><span>dari ${p.quota} laporan</span></div>
        <p class="bx-status ${kurang ? 'bx-kurang' : 'bx-lengkap'}">${kurang ? `kurang ${kurang}` : 'lengkap'}</p>`
     : `<div class="bx-tot"><b>${p.semua}</b><span>laporan</span></div>
        <p class="bx-status">tanpa target</p>`;
@@ -487,7 +496,7 @@ function bxProgresHtml(b, tahun) {
       </button></li>`;
   }).join('');
 
-  return `${total}<ul class="bx-jenis">${rows}</ul>`;
+  return `${total}${meter}<ul class="bx-jenis">${rows}</ul>`;
 }
 
 function bxTerakhirHtml(b) {
