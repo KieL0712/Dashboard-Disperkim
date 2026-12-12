@@ -24,6 +24,21 @@ Di halaman masuk, pilih **Admin** untuk melihat pengaturan kuota atau **Operator
 
 ![Beranda Sistem Dokumen Dinas](docs/screenshot.png)
 
+<!-- detail -->
+### Dokumen apa yang masih kurang?
+
+Cipta Karya kekurangan 13 perjanjian kinerja dan Perumahan kekurangan sembilan. Melengkapi dua kelompok ini akan mengurangi 22 dari 63 laporan yang kurang di demo.
+
+![Kekurangan per jenis · demo](insights/detail.svg)
+
+LK berarti laporan kinerja, PI pakta integritas, dan PK perjanjian kinerja. Setiap sel menunjukkan kekurangan terhadap target per bidang dan jenis. Warna menggambarkan jumlah berkas yang kurang.
+
+[Data grafik](insights/detail.csv) · [Skrip Python](insights/detail.py) · [Buka visualisasi](https://kiel0712.github.io/disperkim.html?lang=id#detail-study)
+
+Jalankan `python insights/detail.py` dari akar repositori untuk menghasilkan kembali tabel ini dari data yang disertakan.
+
+<!-- /detail -->
+
 ## Fitur
 
 **Beranda**
